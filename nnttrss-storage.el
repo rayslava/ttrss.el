@@ -194,14 +194,22 @@ Returns t if successful, nil otherwise."
   (expand-file-name ".active"
                     (nnttrss-storage-group-dir server group)))
 
+(defun nnttrss-storage-read-sexp (file &optional default)
+  "Return the first sexp in FILE, DEFAULT if missing or unparseable.
+A truncated or empty file (e.g. left by a disk-full write) must not
+raise, only degrade to DEFAULT."
+  (if (file-exists-p file)
+      (with-temp-buffer
+        (insert-file-contents file)
+        (condition-case _err
+            (read (current-buffer))
+          ((end-of-file invalid-read-syntax) default)))
+    default))
+
 (defun nnttrss-storage-read-active (server group)
   "Read active range (min . max) for GROUP on SERVER.
 Returns nil if no active file exists."
-  (let ((file (nnttrss-storage--active-file server group)))
-    (when (file-exists-p file)
-      (with-temp-buffer
-        (insert-file-contents file)
-        (read (current-buffer))))))
+  (nnttrss-storage-read-sexp (nnttrss-storage--active-file server group)))
 
 (defun nnttrss-storage-write-active (server group range)
   "Write active RANGE for GROUP on SERVER.
@@ -221,11 +229,7 @@ RANGE is a cons cell (min . max)."
 (defun nnttrss-storage-read-marks (server group)
   "Read marks alist for GROUP on SERVER.
 Returns alist like ((read RANGES...) (tick NUMS...) (reply NUMS...))."
-  (let ((file (nnttrss-storage--marks-file server group)))
-    (when (file-exists-p file)
-      (with-temp-buffer
-        (insert-file-contents file)
-        (read (current-buffer))))))
+  (nnttrss-storage-read-sexp (nnttrss-storage--marks-file server group)))
 
 (defun nnttrss-storage-write-marks (server group marks)
   "Write MARKS alist for GROUP on SERVER."
@@ -252,16 +256,11 @@ Returns alist like ((read RANGES...) (tick NUMS...) (reply NUMS...))."
 Returns hash-table mapping TT-RSS SQL ID -> Gnus article number."
   (let ((cache-key (nnttrss-storage--cache-key server group)))
     (or (gethash cache-key nnttrss-storage--id-map-cache)
-        (let ((file (nnttrss-storage--idmap-file server group)))
-          (if (file-exists-p file)
-              (with-temp-buffer
-                (insert-file-contents file)
-                (let ((map (read (current-buffer))))
-                  (puthash cache-key map nnttrss-storage--id-map-cache)
-                  map))
-            (let ((map (make-hash-table :test 'equal)))
-              (puthash cache-key map nnttrss-storage--id-map-cache)
-              map))))))
+        (let* ((file (nnttrss-storage--idmap-file server group))
+               (map (or (nnttrss-storage-read-sexp file)
+                        (make-hash-table :test 'equal))))
+          (puthash cache-key map nnttrss-storage--id-map-cache)
+          map))))
 
 (defun nnttrss-storage-write-id-map (server group map)
   "Write ID MAP for GROUP on SERVER.
@@ -315,11 +314,7 @@ Returns nil if not found."
 (defun nnttrss-storage-read-feeds (server)
   "Read feeds metadata for SERVER.
 Returns alist of (group-name . plist) where plist contains feed info."
-  (let ((file (nnttrss-storage--feeds-file server)))
-    (when (file-exists-p file)
-      (with-temp-buffer
-        (insert-file-contents file)
-        (read (current-buffer))))))
+  (nnttrss-storage-read-sexp (nnttrss-storage--feeds-file server)))
 
 (defun nnttrss-storage-write-feeds (server feeds)
   "Write FEEDS metadata for SERVER."
@@ -344,14 +339,11 @@ Returns alist of (group-name . plist) where plist contains feed info."
 (defun nnttrss-storage-read-unavailable (server)
   "Return hash-table of SQL IDs whose content SERVER no longer provides."
   (or (gethash server nnttrss-storage--unavailable-cache)
-      (let ((file (nnttrss-storage--unavailable-file server))
-            (set (make-hash-table :test 'eql)))
-        (when (file-exists-p file)
-          (with-temp-buffer
-            (insert-file-contents file)
-            (dolist (id (read (current-buffer)))
-              (puthash id t set))))
-        (puthash server set nnttrss-storage--unavailable-cache))))
+      (let ((set (make-hash-table :test 'eql)))
+      (dolist (id (nnttrss-storage-read-sexp
+                   (nnttrss-storage--unavailable-file server)))
+        (puthash id t set))
+      (puthash server set nnttrss-storage--unavailable-cache))))
 
 (defun nnttrss-storage-add-unavailable (server sql-ids)
   "Record SQL-IDS as unavailable on SERVER."
