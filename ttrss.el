@@ -111,6 +111,7 @@
 ;; Declare dynamic variables from url and json libraries
 (defvar url-request-method)
 (defvar url-request-data)
+(defvar url-request-extra-headers)
 (defvar json-object-type)
 (defvar json-array-type)
 (defvar json-false)

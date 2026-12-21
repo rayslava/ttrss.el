@@ -6,8 +6,8 @@
 ;; Author: Pedro Silva <psilva+git@pedrosilva.pt>
 ;;         Slava Barinov <rayslava@rayslava.com>
 ;; Created: 01 April 2013
-;; Updated: 16 January 2025
-;; Version: 0.1.0
+;; Updated: 21 December 2026
+;; Version: 0.1.1
 ;; Keywords: news, rss, gnus
 ;; Package-Requires: ((emacs "29.1"))
 ;; URL: https://github.com/rayslava/ttrss.el

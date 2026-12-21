@@ -1,5 +1,5 @@
 (package "nnttrss"
-         "0.1.0"
+         "0.1.1"
          "Gnus backend for Tiny Tiny RSS")
 
 (website-url "https://github.com/rayslava/ttrss.el")

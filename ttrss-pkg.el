@@ -1,4 +1,4 @@
-(define-package "nnttrss" "0.1.0"
+(define-package "nnttrss" "0.1.1"
   "Gnus backend for Tiny Tiny RSS"
   '((emacs "28.1"))
   :keywords '("news" "rss" "gnus")
